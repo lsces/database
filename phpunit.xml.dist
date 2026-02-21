@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<phpunit
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
+  beStrictAboutOutputDuringTests="true"
+  bootstrap="vendor/autoload.php"
+  cacheDirectory="build/phpunit.cache"
+  colors="true"
+  displayDetailsOnPhpunitDeprecations="true"
+  displayDetailsOnPhpunitNotices="true"
+  displayDetailsOnTestsThatTriggerDeprecations="true"
+  displayDetailsOnTestsThatTriggerWarnings="true"
+  executionOrder="random"
+  failOnPhpunitDeprecation="true"
+  failOnRisky="true"
+  failOnWarning="true"
+  requireCoverageMetadata="true"
+  defaultTimeLimit="2"
+  enforceTimeLimit="true"
+  timeoutForSmallTests="2"
+  timeoutForMediumTests="5"
+  timeoutForLargeTests="10"
+>
+  <testsuites>
+    <testsuite name="Unit tests">
+      <directory>tests/Unit</directory>
+    </testsuite>
+
+    <testsuite name="Integration tests">
+      <directory>tests/Integration</directory>
+    </testsuite>
+  </testsuites>
+
+  <source>
+    <include>
+      <directory>src</directory>
+    </include>
+  </source>
+
+  <logging>
+    <junit outputFile="build/junit.xml"/>
+  </logging>
+
+  <coverage>
+    <report>
+      <html outputDirectory="build/coverage"/>
+      <text outputFile="php://stdout" showOnlySummary="true"/>
+    </report>
+  </coverage>
+
+  <php>
+    <env name="DSN" value="sqlite::memory:"/>
+    <env name="USERNAME" value="tester"/>
+    <env name="PASSWORD" value="Secret1234"/>
+  </php>
+</phpunit>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="125" height="20" role="img" aria-label="Test coverage: 93.2%">
+  <title>Test coverage: 93.2%</title>
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r">
+    <rect width="125" height="20" rx="3"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="82" height="20" fill="#555"/>
+    <rect x="82" width="43" height="20" fill="#dfb317"/>
+    <rect width="125" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif"
+     text-rendering="geometricPrecision" font-size="110">
+    <g transform="scale(.1)">
+      <text aria-hidden="true" x="410" y="150" fill="#010101"
+            fill-opacity=".3">Test coverage</text>
+      <text x="410" y="140">Test coverage</text>
+    </g>
+    <g transform="scale(.1)">
+      <text aria-hidden="true" x="1035" y="150" fill="#010101"
+            fill-opacity=".3">93.2%</text>
+      <text x="1035" y="140">93.2%</text>
+    </g>
+  </g>
+</svg>

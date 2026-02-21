@@ -1,0 +1,8 @@
+/build/
+/composer.lock
+/vendor/
+/infection.json5
+/phpcs.xml
+/phpstan.neon
+/phpunit.xml
+/psalm.xml

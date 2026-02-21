@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="85" height="20" role="img" aria-label="Psalm: level 5">
+  <title>Psalm: level 5</title>
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r">
+    <rect width="85" height="20" rx="3"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="41" height="20" fill="#555"/>
+    <rect x="41" width="44" height="20" fill="#67ac09"/>
+    <rect width="85" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif"
+     text-rendering="geometricPrecision" font-size="110">
+    <g transform="scale(.1)">
+      <text aria-hidden="true" x="205" y="150" fill="#010101"
+            fill-opacity=".3">Psalm</text>
+      <text x="205" y="140">Psalm</text>
+    </g>
+    <g transform="scale(.1)">
+      <text aria-hidden="true" x="630" y="150" fill="#010101"
+            fill-opacity=".3">level 5</text>
+      <text x="630" y="140">level 5</text>
+    </g>
+  </g>
+</svg>

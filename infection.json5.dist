@@ -1,0 +1,20 @@
+{
+  "$schema": "vendor/infection/infection/resources/schema.json",
+  "staticAnalysisTool": "phpstan",
+  "minMsi": 90,
+  "minCoveredMsi": 90,
+  "source": {
+    "directories": [
+      "src"
+    ]
+  },
+  "logs": {
+    "json": "build/infection.json"
+  },
+  "mutators": {
+    "@default": true
+  },
+  "testFramework": "phpunit",
+  "threads": "max",
+  "timeoutsAsEscaped": true
+}
