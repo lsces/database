@@ -232,6 +232,25 @@ Schema tables, table columns, indexes and foreign keys, and key/index column
 arrays must be zero-based lists. Key and index column lists must also be
 non-empty. Invalid inputs throw `InvalidArgumentException`.
 
+Schemas are immutable. Use `addTable()` for a new table, `replaceTable()` to
+replace an existing table by name, or `alterTable()` to derive a replacement
+from an existing table:
+
+```php
+use Fisharebest\Database\Schema\Table;
+
+$schema = $schema->replaceTable($users);
+$schema = $schema->alterTable(
+    'users',
+    fn (Table $table) => $table->addColumn(DB::text('notes')),
+);
+```
+
+Both `replaceTable()` and `alterTable()` require the table to exist. The table
+returned by an `alterTable()` callback is replaced by its own name, so the
+callback should return a table with the requested name. These operations
+change the schema definition, not the database; use a migration to apply it.
+
 ### Schema prefixing
 
 Add a prefix to all tables/indexes in your schema definition so that

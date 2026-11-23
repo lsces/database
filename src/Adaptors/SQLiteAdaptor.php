@@ -338,7 +338,7 @@ final readonly class SQLiteAdaptor extends AbstractAdaptor
 
             if ($needs_recreation) {
                 $sql    = $sql->append($this->recreateTableSQL(source: $source_table, target: $recreated));
-                $source = $source->alterTable($recreated);
+                $source = $source->replaceTable($recreated);
             }
         }
 
@@ -454,7 +454,7 @@ final readonly class SQLiteAdaptor extends AbstractAdaptor
                 }
 
                 $sql    = $sql->append($this->recreateTableSQL(source: $source_table, target: $updated_table));
-                $source = $source->alterTable($updated_table);
+                $source = $source->replaceTable($updated_table);
             }
         }
 
@@ -501,7 +501,7 @@ final readonly class SQLiteAdaptor extends AbstractAdaptor
                 }
 
                 $sql    = $sql->append($this->recreateTableSQL(source: $source_table, target: $updated_table));
-                $source = $source->alterTable($updated_table);
+                $source = $source->replaceTable($updated_table);
             }
         }
 
@@ -551,7 +551,7 @@ final readonly class SQLiteAdaptor extends AbstractAdaptor
                 : $source_table->setPrimaryKey($target_pk);
 
             $sql    = $sql->append($this->recreateTableSQL(source: $source_table, target: $updated_table));
-            $source = $source->alterTable($updated_table);
+            $source = $source->replaceTable($updated_table);
         }
 
         return new MigrationState(

@@ -419,7 +419,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
 
                     if ($fk_changed) {
                         $sql    = $sql->append($this->dropForeignKeySQL(table: $source_table, foreign_key: $fk));
-                        $source = $source->alterTable($source_table->dropForeignKey($fk->getName()));
+                        $source = $source->replaceTable($source_table->dropForeignKey($fk->getName()));
                         // Re-fetch after altering
                         $source_table = $source->getTable($source_table->getName());
                     }
@@ -428,7 +428,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                 // Table is being dropped entirely — drop its FKs first.
                 foreach ($source_table->getForeignKeys() as $fk) {
                     $sql    = $sql->append($this->dropForeignKeySQL(table: $source_table, foreign_key: $fk));
-                    $source = $source->alterTable($source_table->dropForeignKey($fk->getName()));
+                    $source = $source->replaceTable($source_table->dropForeignKey($fk->getName()));
                     $source_table = $source->getTable($source_table->getName());
                 }
             }
@@ -469,7 +469,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
 
                     if ($idx_changed) {
                         $sql    = $sql->append($this->dropIndexSQL(table: $source_table, index: $index));
-                        $source = $source->alterTable($source_table->dropIndex($index->getName()));
+                        $source = $source->replaceTable($source_table->dropIndex($index->getName()));
                         $source_table = $source->getTable($source_table->getName());
                     }
                 }
@@ -532,7 +532,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                         }
 
                         $sql    = $sql->append($this->addColumnSQL(table: $target_table, column: $add_column));
-                        $source = $source->alterTable($source_table->addColumn($column));
+                        $source = $source->replaceTable($source_table->addColumn($column));
                         $source_table = $source->getTable($target_table->getName());
                     }
                 }
@@ -615,7 +615,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                 }
 
                 $sql    = $sql->append($this->rebuildTableSQL(schema: $source, old: $source_table, new: $recreated));
-                $source = $source->alterTable($recreated);
+                $source = $source->replaceTable($recreated);
 
                 continue;
             }
@@ -640,7 +640,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                         target_column: $apply_col,
                     ),
                 );
-                $source = $source->alterTable(
+                $source = $source->replaceTable(
                     $source_table->alterColumn($apply_col),
                 );
                 $source_table = $source->getTable($target_table->getName());
@@ -996,7 +996,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                 foreach ($source_table->getColumns() as $column) {
                     if (!$target_table->hasColumn($column->getName())) {
                         $sql    = $sql->append($this->dropColumnSQL(table: $source_table, column: $column));
-                        $source = $source->alterTable($source_table->dropColumn($column->getName()));
+                        $source = $source->replaceTable($source_table->dropColumn($column->getName()));
                         $source_table = $source->getTable($source_table->getName());
                     }
                 }
@@ -1128,7 +1128,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                 foreach ($target_table->getIndexes() as $index) {
                     if (!$source_table->hasIndex($index->getName())) {
                         $sql    = $sql->append($this->createIndexOnTableSql(table: $target_table, index: $index));
-                        $source = $source->alterTable($source_table->addIndex($index));
+                        $source = $source->replaceTable($source_table->addIndex($index));
                         $source_table = $source->getTable($target_table->getName());
                     }
                 }
@@ -1160,7 +1160,7 @@ abstract readonly class AbstractAdaptor implements AdaptorInterface
                         $sql = $sql->append(
                             $this->createForeignKeyOnTableSql(table: $target_table, foreign_key: $fk),
                         );
-                        $source = $source->alterTable($source_table->addForeignKey($fk));
+                        $source = $source->replaceTable($source_table->addForeignKey($fk));
                         $source_table = $source->getTable($target_table->getName());
                     }
                 }

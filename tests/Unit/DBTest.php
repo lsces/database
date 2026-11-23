@@ -471,7 +471,7 @@ class DBTest extends AbstractTestCase
         DB::query('migration_parents')->insert(['id' => 1, 'name' => 'parent']);
         DB::query('migration_children')->insert(['id' => 1, 'parent_id' => 1]);
 
-        $target = $source->withTable(
+        $target = $source->alterTable(
             'migration_parents',
             static fn ($table) => $table->alterColumn(DB::varchar(name: 'name', length: 20)),
         );

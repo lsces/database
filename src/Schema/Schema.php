@@ -85,7 +85,7 @@ final readonly class Schema extends ValueObject
     }
 
     #[NoDiscard]
-    public function alterTable(Table $table): self
+    public function replaceTable(Table $table): self
     {
         if (!$this->hasTable(name: $table->getName())) {
             $message = sprintf('Table "%s" does not exist', $table->getName());
@@ -124,11 +124,11 @@ final readonly class Schema extends ValueObject
      * @param Closure(Table):Table $callback
      */
     #[NoDiscard]
-    public function withTable(string $name, Closure $callback): self
+    public function alterTable(string $name, Closure $callback): self
     {
         $table = $this->getTable($name);
 
-        return $this->alterTable($callback($table));
+        return $this->replaceTable($callback($table));
     }
 
     #[NoDiscard]

@@ -96,7 +96,7 @@ class SchemaTest extends AbstractTestCase
         $void = $schema->addTable(DB::table(name: 'foo'));
     }
 
-    public function testAlterTable(): void
+    public function testReplaceTable(): void
     {
         $original = DB::schema(
             tables: [
@@ -113,7 +113,7 @@ class SchemaTest extends AbstractTestCase
             ],
         );
 
-        $schema = $original->alterTable($altered);
+        $schema = $original->replaceTable($altered);
 
         self::assertCount(2, $schema->getTable('foo')->getColumns());
         self::assertCount(1, $original->getTable('foo')->getColumns());
@@ -121,14 +121,14 @@ class SchemaTest extends AbstractTestCase
         self::assertCount(2, $schema->getTables());
     }
 
-    public function testAlterNonExistingTable(): void
+    public function testReplaceNonExistingTable(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageExact('Table "bar" does not exist');
 
         $schema = DB::schema(tables: [DB::table(name: 'foo')]);
 
-        $void = $schema->alterTable(DB::table(name: 'bar'));
+        $void = $schema->replaceTable(DB::table(name: 'bar'));
     }
 
     public function testDropTable(): void
@@ -176,7 +176,7 @@ class SchemaTest extends AbstractTestCase
         $void = $schema->dropTable(name: 'bar');
     }
 
-    public function testWithTable(): void
+    public function testAlterTable(): void
     {
         $original = DB::schema(
             tables: [
@@ -185,21 +185,21 @@ class SchemaTest extends AbstractTestCase
             ],
         );
 
-        $schema = $original->withTable('foo', fn (Table $t) => $t->addColumn(DB::varchar('name', 255)));
+        $schema = $original->alterTable('foo', fn (Table $t) => $t->addColumn(DB::varchar('name', 255)));
 
         self::assertCount(2, $schema->getTable('foo')->getColumns());
         self::assertTrue($schema->getTable('foo')->hasColumn('name'));
         self::assertCount(1, $original->getTable('foo')->getColumns());
     }
 
-    public function testWithTableNonExisting(): void
+    public function testAlterTableNonExisting(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageExact('Table "missing" does not exist');
 
         $schema = DB::schema(tables: [DB::table(name: 'foo')]);
 
-        $void = $schema->withTable('missing', fn (Table $t) => $t);
+        $void = $schema->alterTable('missing', fn (Table $t) => $t);
     }
 
     /**

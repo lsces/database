@@ -130,7 +130,7 @@ class IntrospectSQLiteColumnTypesTest extends AbstractIntegrationTestCase
         self::assertSame(101, DB::query(table: 'sequence_test')->insertGetId(['name' => 'next'], 'id'));
 
         DB::query(table: 'sequence_test')->whereGreaterThanOrEqual('id', 0)->delete();
-        $wider = $target->withTable(
+        $wider = $target->alterTable(
             'sequence_test',
             static fn (Table $table): Table => $table->alterColumn(DB::varchar(name: 'name', length: 30)),
         );

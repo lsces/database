@@ -145,7 +145,7 @@ class QueryBuilderTransactionTest extends AbstractIntegrationTestCase
     {
         $this->seedUsers();
 
-        $target = $this->schema()->withTable('users', static fn ($table) => $table->addColumn(
+        $target = $this->schema()->alterTable('users', static fn ($table) => $table->addColumn(
             DB::varchar(name: 'city', length: 100),
         ));
 
