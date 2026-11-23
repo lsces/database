@@ -12,6 +12,7 @@ namespace Fisharebest\TestDatabase\Unit;
 use Fisharebest\Database\ArrayStatementCache;
 use InvalidArgumentException;
 use PDO;
+use Pdo\Sqlite;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ class ArrayStatementCacheTest extends TestCase
 
     public function testDoesNotReplaceAnIdleStatement(): void
     {
-        $pdo = new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $first = $pdo->prepare('SELECT 1');
         $second = $pdo->prepare('SELECT 1');
         self::assertInstanceOf(PDOStatement::class, $first);
@@ -43,7 +44,7 @@ class ArrayStatementCacheTest extends TestCase
 
     public function testEvictsLeastRecentlyReturnedStatement(): void
     {
-        $pdo = new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $first = $pdo->prepare('SELECT 1');
         $second = $pdo->prepare('SELECT 2');
         $third = $pdo->prepare('SELECT 3');
@@ -65,7 +66,7 @@ class ArrayStatementCacheTest extends TestCase
 
     public function testTakeRemovesStatement(): void
     {
-        $pdo = new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $statement = $pdo->prepare('SELECT 1');
         self::assertInstanceOf(PDOStatement::class, $statement);
 

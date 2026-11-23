@@ -394,7 +394,7 @@ class ConnectionTest extends AbstractTestCase
         $cache->expects($this->once())->method('take')->with('SELECT ?')->willReturn(null);
         $cache->expects($this->once())->method('put')->with('SELECT ?', self::isInstanceOf(PDOStatement::class));
 
-        $pdo = class_exists(Sqlite::class) ? new Sqlite('sqlite::memory:') : new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $connection = new Connection($pdo);
         $connection->setStatementCache($cache);
 
@@ -413,7 +413,7 @@ class ConnectionTest extends AbstractTestCase
         $cache->method('take')->willReturn($statement);
         $cache->expects($this->never())->method('put');
 
-        $pdo = class_exists(Sqlite::class) ? new Sqlite('sqlite::memory:') : new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $connection = new Connection($pdo);
         $connection->setStatementCache($cache);
 

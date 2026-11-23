@@ -27,6 +27,7 @@ use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Schema\Schema;
 use Fisharebest\TestDatabase\AbstractTestCase;
 use PDO;
+use Pdo\Sqlite;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(DB::class)]
@@ -79,12 +80,12 @@ class DBTest extends AbstractTestCase
         $this->expectException(DatabaseException::class);
         $this->expectExceptionMessage('SQLite connections must enable foreign key enforcement before attaching');
 
-        DB::attach(pdo: new PDO('sqlite::memory:'));
+        DB::attach(pdo: new Sqlite('sqlite::memory:'));
     }
 
     public function testAttachPreservesSQLiteCaseSensitiveLikeSetting(): void
     {
-        $pdo = new PDO('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $pdo->exec('PRAGMA foreign_keys = ON');
 
         DB::attach(pdo: $pdo);

@@ -130,7 +130,7 @@ class NamedConnectionsTest extends TestCase
         $second = DB::connection(name: 'second');
 
         try {
-            DB::attach(pdo: new PDO('sqlite::memory:'), name: 'second');
+            DB::attach(pdo: new Sqlite('sqlite::memory:'), name: 'second');
             self::fail('Attaching a SQLite connection without foreign keys should fail');
         } catch (DatabaseException $exception) {
             self::assertSame(
@@ -154,13 +154,13 @@ class NamedConnectionsTest extends TestCase
         $second->query(table: 'items')->insert(['name' => 'independent']);
         self::assertSame('independent', $second->query(table: 'items')->value('name'));
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Connection "default" is not attached');
+        $this->expectExceptionMessage('Connection "_default_" is not attached');
         DB::connection();
     }
 
     private function sqlite(): PDO
     {
-        $pdo = PHP_VERSION_ID < 80400 ? new PDO('sqlite::memory:') : new Sqlite('sqlite::memory:');
+        $pdo = new Sqlite('sqlite::memory:');
         $pdo->exec('PRAGMA foreign_keys = ON');
 
         return $pdo;
