@@ -11,6 +11,7 @@ namespace Fisharebest\TestDatabase\Unit\Query;
 
 use Fisharebest\Database\DB;
 use Fisharebest\Database\Query\CaseValue;
+use Fisharebest\Database\Query\Grammar\FirebirdGrammar;
 use Fisharebest\Database\Query\QueryBuilder;
 use Fisharebest\Database\Query\SearchedCaseExpression;
 use Fisharebest\Database\Query\SimpleCaseExpression;
@@ -106,7 +107,7 @@ class CaseExpressionTest extends AbstractTestCase
         $substring = DB::substring('name', 1, 2);
         self::assertSame(
             'SUBSTRING("name" FROM CAST(? AS INTEGER) FOR CAST(? AS INTEGER))',
-            $substring->compile(new \Fisharebest\Database\Query\Grammar\FirebirdGrammar()),
+            $substring->compile(new FirebirdGrammar()),
         );
         self::assertSame([1, 2], $substring->getBindings());
     }

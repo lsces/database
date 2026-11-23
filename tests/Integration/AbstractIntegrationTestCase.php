@@ -13,10 +13,6 @@ use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\Schema;
 use Fisharebest\TestDatabase\AbstractTestCase;
 use PDO;
-use Pdo\Firebird;
-use Pdo\Mysql;
-use Pdo\Pgsql;
-use Pdo\Sqlite;
 
 abstract class AbstractIntegrationTestCase extends AbstractTestCase
 {

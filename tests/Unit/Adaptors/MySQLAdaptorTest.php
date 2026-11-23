@@ -17,7 +17,9 @@ use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\Introspection\Parser\Parser;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Sql;
+use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use ReflectionProperty;
 
 #[CoversClass(AbstractAdaptor::class)]
 #[CoversClass(MySQLAdaptor::class)]
@@ -75,9 +77,9 @@ class MySQLAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Deadlock found', 0);
+        $e = new PDOException('Deadlock found', 0);
         $e->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '40001');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -87,9 +89,9 @@ class MySQLAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Lock wait timeout exceeded', 0);
+        $e = new PDOException('Lock wait timeout exceeded', 0);
         $e->errorInfo = ['HY000', 1205, 'Lock wait timeout exceeded'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -99,9 +101,9 @@ class MySQLAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Some error', 0);
+        $e = new PDOException('Some error', 0);
         $e->errorInfo = ['HY000'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertFalse($adaptor->isConcurrencyError($e));

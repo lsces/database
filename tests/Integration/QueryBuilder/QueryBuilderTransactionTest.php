@@ -63,7 +63,7 @@ class QueryBuilderTransactionTest extends AbstractIntegrationTestCase
     {
         $this->seedUsers();
 
-        DB::transaction(function (): void {
+        DB::transaction(static function (): void {
             $rows = DB::query('users')->select('*')
                 ->whereEqual(column: 'name', value: 'Alice')
                 ->forUpdate()
@@ -83,7 +83,7 @@ class QueryBuilderTransactionTest extends AbstractIntegrationTestCase
     {
         $this->seedUsers();
 
-        DB::transaction(function (): void {
+        DB::transaction(static function (): void {
             $row = DB::query('users')->select('*')
                 ->whereEqual(column: 'name', value: 'Alice')
                 ->orderBy(DB::ascending('id'))
@@ -97,7 +97,7 @@ class QueryBuilderTransactionTest extends AbstractIntegrationTestCase
 
     public function testTransactionCommits(): void
     {
-        $result = DB::transaction(function (): string {
+        $result = DB::transaction(static function (): string {
             DB::query('users')->insert(['name' => 'TxUser', 'email' => 'tx@e.com', 'age' => 50]);
 
             return 'ok';
@@ -112,7 +112,7 @@ class QueryBuilderTransactionTest extends AbstractIntegrationTestCase
         $exception = new RuntimeException('Rollback');
 
         try {
-            DB::transaction(function () use ($exception): void {
+            DB::transaction(static function () use ($exception): void {
                 DB::query('users')->insert(['name' => 'TxUser', 'email' => 'tx@e.com', 'age' => 50]);
                 throw $exception;
             });

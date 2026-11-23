@@ -14,7 +14,6 @@ use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Schema\DatetimeType;
 use Fisharebest\Database\Schema\FloatType;
 use Fisharebest\Database\Schema\IntegerType;
-use Fisharebest\Database\Schema\TextType;
 use Fisharebest\Database\Schema\UnsupportedType;
 use Fisharebest\Database\Schema\VarcharType;
 use Fisharebest\TestDatabase\Integration\AbstractIntegrationTestCase;

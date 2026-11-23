@@ -41,9 +41,6 @@ class ConnectionTest extends AbstractTestCase
 {
     private Connection $connection;
 
-    /**
-     * @return int|float|string|null
-     */
     private static function col(object $row, string $column): int|float|string|null
     {
         $values = (array) $row;

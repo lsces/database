@@ -24,7 +24,6 @@ use PDOException;
 use UnexpectedValueException;
 
 use function array_map;
-use function array_values;
 use function count;
 use function implode;
 use function preg_match;

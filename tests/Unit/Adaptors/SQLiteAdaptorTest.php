@@ -14,13 +14,16 @@ use Fisharebest\Database\Adaptors\AdaptorInterface;
 use Fisharebest\Database\Adaptors\SQLiteAdaptor;
 use Fisharebest\Database\ConnectionInterface;
 use Fisharebest\Database\DB;
+use Fisharebest\Database\Schema\IntegerType;
 use Fisharebest\Database\Schema\Introspection\Metadata\MigrationState;
 use Fisharebest\Database\Schema\Introspection\Parser\Parser;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Schema\Schema;
 use Fisharebest\Database\Sql;
+use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionMethod;
+use ReflectionProperty;
 
 #[CoversClass(AbstractAdaptor::class)]
 #[CoversClass(SQLiteAdaptor::class)]
@@ -142,14 +145,14 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
     {
         $connection = $this->createMock(ConnectionInterface::class);
 
-        $connection->expects(self::exactly(2))
+        $connection->expects($this->exactly(2))
             ->method('queryColumn')
             ->willReturnOnConsecutiveCalls(
                 ['child'], // table names
                 ['id'], // primary key columns
             );
 
-        $connection->expects(self::exactly(3))
+        $connection->expects($this->exactly(3))
             ->method('queryAll')
             ->willReturnOnConsecutiveCalls(
                 [ // columns
@@ -224,14 +227,14 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
     {
         $connection = $this->createMock(ConnectionInterface::class);
 
-        $connection->expects(self::exactly(2))
+        $connection->expects($this->exactly(2))
             ->method('queryColumn')
             ->willReturnOnConsecutiveCalls(
                 ['simple'], // table names
                 ['id'], // primary key columns
             );
 
-        $connection->expects(self::exactly(3))
+        $connection->expects($this->exactly(3))
             ->method('queryAll')
             ->willReturnOnConsecutiveCalls(
                 [ // columns
@@ -241,7 +244,7 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
                 [], // foreign keys (empty)
             );
 
-        $connection->expects(self::once())
+        $connection->expects($this->once())
             ->method('queryOne')
             ->willReturn('CREATE TABLE "simple" ("id" INTEGER PRIMARY KEY AUTOINCREMENT)');
 
@@ -255,7 +258,7 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
         self::assertCount(1, $tables);
         self::assertCount(0, $tables[0]->getForeignKeys());
         $column = $tables[0]->getColumn('id');
-        self::assertInstanceOf(\Fisharebest\Database\Schema\IntegerType::class, $column);
+        self::assertInstanceOf(IntegerType::class, $column);
         self::assertTrue($column->isAutoIncrement());
     }
 
@@ -263,9 +266,9 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Database is locked', 0);
+        $e = new PDOException('Database is locked', 0);
         $e->errorInfo = ['HY000', 5, 'database is locked'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -275,9 +278,9 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Database table is locked', 0);
+        $e = new PDOException('Database table is locked', 0);
         $e->errorInfo = ['HY000', 6, 'database table is locked'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -287,9 +290,9 @@ class SQLiteAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Some error', 0);
+        $e = new PDOException('Some error', 0);
         $e->errorInfo = ['HY000'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertFalse($adaptor->isConcurrencyError($e));

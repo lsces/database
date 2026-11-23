@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Fisharebest\TestDatabase;
 
-use Fisharebest\Database\Connection;
 use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Schema\Schema;

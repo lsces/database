@@ -11,7 +11,6 @@ namespace Fisharebest\TestDatabase\Unit;
 
 use Fisharebest\Database\ArrayStatementCache;
 use InvalidArgumentException;
-use PDO;
 use Pdo\Sqlite;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversClass;

@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Fisharebest\TestDatabase\Integration\SchemaBuilder;
 
 use Fisharebest\Database\DB;
-use Fisharebest\Database\Schema\Schema;
 use Fisharebest\TestDatabase\Integration\AbstractIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 

@@ -11,7 +11,6 @@ namespace Fisharebest\TestDatabase\Integration\SchemaBuilder;
 
 use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\MigrationMode;
-use Fisharebest\Database\Schema\Schema;
 use Fisharebest\TestDatabase\Integration\AbstractIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 

@@ -15,7 +15,6 @@ use Fisharebest\Database\Schema\Schema;
 use Fisharebest\Database\Schema\Table;
 use Fisharebest\Database\Schema\UnsupportedType;
 use Fisharebest\Database\Schema\ValueObject;
-use AssertionError;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -91,7 +91,7 @@ class DataManipulationTest extends AbstractIntegrationTestCase
 
     public function testCanInsertIdentityColumn(): void
     {
-        DB::identityInsert(table: 'departments', callback: function (): void {
+        DB::identityInsert(table: 'departments', callback: static function (): void {
             DB::query(table: 'departments')->insert(values: [
                 'id'   => 100,
                 'name' => 'Mountain Rescue',

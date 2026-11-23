@@ -11,7 +11,6 @@ namespace Fisharebest\TestDatabase\Unit\Exceptions;
 
 use Fisharebest\Database\DB;
 use Fisharebest\Database\Exceptions\ForeignKeyCycle;
-use AssertionError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Fisharebest\TestDatabase\AbstractTestCase;
 

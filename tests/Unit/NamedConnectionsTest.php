@@ -20,8 +20,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-use const PHP_VERSION_ID;
-
 #[CoversClass(DB::class)]
 #[CoversClass(Connection::class)]
 class NamedConnectionsTest extends TestCase

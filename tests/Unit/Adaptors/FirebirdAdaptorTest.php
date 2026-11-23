@@ -17,7 +17,9 @@ use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\Introspection\Parser\FirebirdParser;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Sql;
+use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use ReflectionProperty;
 
 #[CoversClass(AbstractAdaptor::class)]
 #[CoversClass(FirebirdAdaptor::class)]
@@ -73,9 +75,9 @@ class FirebirdAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Deadlock', 0);
+        $e = new PDOException('Deadlock', 0);
         $e->errorInfo = ['40001', -913, 'deadlock'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '40001');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -86,9 +88,9 @@ class FirebirdAdaptorTest extends AbstractAdaptorTestCase
         $adaptor = $this->adaptor(connection: $this->connection());
 
         // Lock conflict may report HY000 in some driver versions
-        $e = new \PDOException('Lock conflict', 0);
+        $e = new PDOException('Lock conflict', 0);
         $e->errorInfo = ['HY000', -913, 'lock conflict on no wait transaction'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertTrue($adaptor->isConcurrencyError($e));

@@ -9,10 +9,8 @@ declare(strict_types=1);
 
 namespace Fisharebest\TestDatabase\Unit\Query;
 
-use Fisharebest\Database\Connection;
 use Fisharebest\Database\ConnectionInterface;
 use Fisharebest\Database\DB;
-use Fisharebest\Database\Exceptions\UnsupportedFeatureException;
 use Fisharebest\Database\Query\Clauses\FromSubClause;
 use Fisharebest\Database\Query\CompiledQuery;
 use Fisharebest\Database\Query\Expression;
@@ -23,7 +21,6 @@ use Fisharebest\Database\Query\Value;
 use ArrayObject;
 use InvalidArgumentException;
 use LogicException;
-use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Fisharebest\TestDatabase\AbstractTestCase;
 use RuntimeException;
@@ -52,9 +49,6 @@ class QueryBuilderTest extends AbstractTestCase
         DB::connection()->exec('CREATE TABLE pfx_settings (key TEXT PRIMARY KEY, value TEXT)');
     }
 
-    /**
-     * @return int|float|string|null
-     */
     private static function col(object $row, string $column): int|float|string|null
     {
         $values = (array) $row;
@@ -2476,7 +2470,7 @@ class QueryBuilderTest extends AbstractTestCase
         $grammar->method('compileInsertGetId')->willReturn($compiled);
 
         $connection = $this->createMock(ConnectionInterface::class);
-        $connection->expects(self::once())->method('selectOne')->willReturn(true);
+        $connection->expects($this->once())->method('selectOne')->willReturn(true);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageExact('Expected an integer result, got bool');

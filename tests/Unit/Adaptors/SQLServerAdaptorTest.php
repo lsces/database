@@ -17,7 +17,9 @@ use Fisharebest\Database\DB;
 use Fisharebest\Database\Schema\Introspection\Parser\SQLServerParser;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Sql;
+use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use ReflectionProperty;
 
 #[CoversClass(AbstractAdaptor::class)]
 #[CoversClass(SQLServerAdaptor::class)]
@@ -76,9 +78,9 @@ class SQLServerAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Transaction was deadlocked', 0);
+        $e = new PDOException('Transaction was deadlocked', 0);
         $e->errorInfo = ['40001', 1205, 'Transaction was deadlocked'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '40001');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -88,9 +90,9 @@ class SQLServerAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Lock request time out period exceeded', 0);
+        $e = new PDOException('Lock request time out period exceeded', 0);
         $e->errorInfo = ['HYT00', 1222, 'Lock request time out period exceeded'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HYT00');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -100,9 +102,9 @@ class SQLServerAdaptorTest extends AbstractAdaptorTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Some error', 0);
+        $e = new PDOException('Some error', 0);
         $e->errorInfo = ['HY000'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, 'HY000');
 
         self::assertFalse($adaptor->isConcurrencyError($e));

@@ -20,7 +20,6 @@ use Fisharebest\Database\Query\FunctionExpression;
 use Fisharebest\Database\Query\Grammar\AbstractSqlGrammar;
 use Fisharebest\Database\Query\Grammar\GrammarInterface;
 use Fisharebest\Database\Query\Grammar\SqliteGrammar;
-use Fisharebest\Database\Exceptions\UnsupportedFeatureException;
 use Fisharebest\Database\Query\JoinType;
 use Fisharebest\Database\Query\QueryBuilder;
 use Fisharebest\Database\Query\RawExpression;
@@ -1229,9 +1228,9 @@ class SqliteGrammarTest extends AbstractTestCase
     public function testTransactionDdlCommitsOnSuccess(): void
     {
         $connection = $this->createMock(ConnectionInterface::class);
-        $connection->expects(self::once())->method('beginTransaction');
-        $connection->expects(self::once())->method('commit');
-        $connection->expects(self::never())->method('rollBack');
+        $connection->expects($this->once())->method('beginTransaction');
+        $connection->expects($this->once())->method('commit');
+        $connection->expects($this->never())->method('rollBack');
 
         $called = false;
         $this->grammar->transactionDDL($connection, static function () use (&$called): void {
@@ -1259,9 +1258,9 @@ class SqliteGrammarTest extends AbstractTestCase
     public function testTransactionDdlRollsBackAndRethrows(): void
     {
         $connection = $this->createMock(ConnectionInterface::class);
-        $connection->expects(self::once())->method('beginTransaction');
-        $connection->expects(self::never())->method('commit');
-        $connection->expects(self::once())->method('rollBack');
+        $connection->expects($this->once())->method('beginTransaction');
+        $connection->expects($this->never())->method('commit');
+        $connection->expects($this->once())->method('rollBack');
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageExact('boom');

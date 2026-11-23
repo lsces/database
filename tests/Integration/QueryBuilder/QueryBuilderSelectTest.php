@@ -11,12 +11,9 @@ namespace Fisharebest\TestDatabase\Integration\QueryBuilder;
 
 use Fisharebest\Database\DB;
 use Fisharebest\Database\Driver;
-use Fisharebest\Database\Exceptions\UnsupportedFeatureException;
 use Fisharebest\Database\Query\QueryBuilder;
 use Fisharebest\TestDatabase\Integration\AbstractIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
-
-use function in_array;
 
 use const PHP_VERSION_ID;
 

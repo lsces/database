@@ -13,11 +13,7 @@ use Fisharebest\Database\Connection;
 use Fisharebest\Database\Driver;
 use Fisharebest\Database\Query\Grammar\SqliteGrammar;
 use Fisharebest\TestDatabase\AbstractTestCase;
-use PDO;
-use Pdo\Sqlite;
 use PHPUnit\Framework\Attributes\CoversClass;
-
-use function class_exists;
 
 #[CoversClass(Connection::class)]
 class ConnectionFactoryTest extends AbstractTestCase

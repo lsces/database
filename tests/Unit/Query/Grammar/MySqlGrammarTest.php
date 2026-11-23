@@ -799,9 +799,9 @@ class MySqlGrammarTest extends AbstractTestCase
     public function testTransactionDdlRunsWithoutTransaction(): void
     {
         $connection = $this->createMock(ConnectionInterface::class);
-        $connection->expects(self::never())->method('beginTransaction');
-        $connection->expects(self::never())->method('commit');
-        $connection->expects(self::never())->method('rollBack');
+        $connection->expects($this->never())->method('beginTransaction');
+        $connection->expects($this->never())->method('commit');
+        $connection->expects($this->never())->method('rollBack');
 
         $called = false;
         $this->grammar->transactionDDL($connection, static function () use (&$called): void {

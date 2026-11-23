@@ -22,11 +22,9 @@ use Fisharebest\Database\Query\FunctionExpression;
 use Fisharebest\Database\Query\GroupConcatExpression;
 use Fisharebest\Database\Query\Grammar\PostgreSqlGrammar;
 use Fisharebest\Database\Query\RawExpression;
-use Fisharebest\Database\Query\Value;
 use Fisharebest\Database\Schema\MigrationMode;
 use Fisharebest\Database\Schema\Schema;
 use Fisharebest\TestDatabase\AbstractTestCase;
-use PDO;
 use Pdo\Sqlite;
 use PHPUnit\Framework\Attributes\CoversClass;
 

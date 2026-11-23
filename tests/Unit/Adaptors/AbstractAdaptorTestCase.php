@@ -22,6 +22,8 @@ use Fisharebest\Database\Schema\UnsupportedType;
 use Fisharebest\Database\Schema\VarcharType;
 use Fisharebest\Database\Validator;
 use Fisharebest\TestDatabase\AbstractTestCase;
+use PDOException;
+use ReflectionProperty;
 use RuntimeException;
 
 abstract class AbstractAdaptorTestCase extends AbstractTestCase
@@ -217,9 +219,9 @@ abstract class AbstractAdaptorTestCase extends AbstractTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Serialization failure', 0);
+        $e = new PDOException('Serialization failure', 0);
         $e->errorInfo = ['40001', 0, 'Serialization failure'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '40001');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -229,9 +231,9 @@ abstract class AbstractAdaptorTestCase extends AbstractTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Deadlock detected', 0);
+        $e = new PDOException('Deadlock detected', 0);
         $e->errorInfo = ['40P01', 0, 'Deadlock detected'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '40P01');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -241,9 +243,9 @@ abstract class AbstractAdaptorTestCase extends AbstractTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Lock not available', 0);
+        $e = new PDOException('Lock not available', 0);
         $e->errorInfo = ['55P03', 0, 'Lock not available'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '55P03');
 
         self::assertTrue($adaptor->isConcurrencyError($e));
@@ -253,9 +255,9 @@ abstract class AbstractAdaptorTestCase extends AbstractTestCase
     {
         $adaptor = $this->adaptor(connection: $this->connection());
 
-        $e = new \PDOException('Syntax error', 0);
+        $e = new PDOException('Syntax error', 0);
         $e->errorInfo = ['42000', 0, 'Syntax error'];
-        $ref = new \ReflectionProperty(\PDOException::class, 'code');
+        $ref = new ReflectionProperty(PDOException::class, 'code');
         $ref->setValue($e, '42000');
 
         self::assertFalse($adaptor->isConcurrencyError($e));

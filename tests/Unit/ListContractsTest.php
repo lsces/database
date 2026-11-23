@@ -32,9 +32,11 @@ use Fisharebest\Database\Schema\Schema;
 use Fisharebest\Database\Schema\Table;
 use Fisharebest\TestDatabase\AbstractTestCase;
 use InvalidArgumentException;
+use LogicException;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 
 #[CoversClass(Connection::class)]
 #[CoversClass(ForeignKeyCycle::class)]
@@ -101,7 +103,7 @@ class ListContractsTest extends AbstractTestCase
             'cycle tables' => new ForeignKeyCycle([$key => $table]),
             'raw bindings' => new RawExpression('?', [$key => 1]),
             'cte columns' => new CommonTableExpression('c', $query, [$key => 'id'], false),
-            default => throw new \LogicException('Unknown field'),
+            default => throw new LogicException('Unknown field'),
         };
     }
 
@@ -166,7 +168,7 @@ class ListContractsTest extends AbstractTestCase
 
     public function testGetNormalisesConnectionResults(): void
     {
-        $row = new \stdClass();
+        $row = new stdClass();
         $connection = $this->createStub(ConnectionInterface::class);
         $connection->method('select')->willReturn([2 => $row]);
         $query = new QueryBuilder(connection: $connection, grammar: new SqliteGrammar());

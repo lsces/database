@@ -857,7 +857,7 @@ class SqlServerGrammarTest extends AbstractTestCase
     {
         $statements = [];
         $connection = $this->createMock(ConnectionInterface::class);
-        $connection->expects(self::exactly(2))
+        $connection->expects($this->exactly(2))
             ->method('exec')
             ->willReturnCallback(static function (string $sql) use (&$statements): int {
                 $statements[] = $sql;

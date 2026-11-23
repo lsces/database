@@ -17,7 +17,6 @@ use Fisharebest\Database\Schema\IntegerType;
 use Fisharebest\Database\Schema\Table;
 use Fisharebest\Database\Schema\TextType;
 use Fisharebest\Database\Schema\UnsupportedType;
-use Fisharebest\Database\Schema\VarcharType;
 use Fisharebest\TestDatabase\Integration\AbstractIntegrationTestCase;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversNothing;

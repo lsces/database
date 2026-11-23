@@ -16,7 +16,6 @@ use Fisharebest\Database\Query\CaseSensitivity;
 use Fisharebest\Database\Query\Grammar\AbstractSqlGrammar;
 use Fisharebest\Database\Query\Grammar\GrammarInterface;
 use Fisharebest\Database\Query\Grammar\FirebirdGrammar;
-use Fisharebest\Database\Exceptions\UnsupportedFeatureException;
 use Fisharebest\Database\Query\QueryBuilder;
 use Fisharebest\Database\Query\Value;
 use LogicException;
