@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Fisharebest\Database;
 
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 use Fisharebest\Database\Adaptors\AdaptorInterface;
 use Fisharebest\Database\Adaptors\FirebirdAdaptor;
 use Fisharebest\Database\Adaptors\MySQLAdaptor;
@@ -18,6 +20,7 @@ use Fisharebest\Database\Adaptors\SQLiteAdaptor;
 use Fisharebest\Database\Adaptors\SQLServerAdaptor;
 use Fisharebest\Database\Exceptions\DatabaseException;
 use Fisharebest\Database\Exceptions\QueryException;
+use Fisharebest\Database\Query\Expression;
 use Fisharebest\Database\Query\Grammar\FirebirdGrammar;
 use Fisharebest\Database\Query\Grammar\GrammarInterface;
 use Fisharebest\Database\Query\Grammar\MariaDbGrammar;
@@ -25,12 +28,18 @@ use Fisharebest\Database\Query\Grammar\MySqlGrammar;
 use Fisharebest\Database\Query\Grammar\PostgreSqlGrammar;
 use Fisharebest\Database\Query\Grammar\SqliteGrammar;
 use Fisharebest\Database\Query\Grammar\SqlServerGrammar;
+use Fisharebest\Database\Query\QueryBuilder;
+use Fisharebest\Database\Query\RawExpression;
+use Fisharebest\Database\Query\SearchedCaseExpression;
 use Fisharebest\Database\Schema\Introspection\Parser\FirebirdParser;
 use Fisharebest\Database\Schema\Introspection\Parser\Parser;
 use Fisharebest\Database\Schema\Introspection\Parser\PostgreSQLParser;
 use Fisharebest\Database\Schema\Introspection\Parser\SQLServerParser;
+use Fisharebest\Database\Schema\MigrationMode;
+use Fisharebest\Database\Schema\Schema;
 use Generator;
 use InvalidArgumentException;
+use NoDiscard;
 use Override;
 use PDO;
 use Pdo\Sqlite;
@@ -43,8 +52,10 @@ use function addcslashes;
 use function array_is_list;
 use function array_map;
 use function is_string;
+use function iterator_to_array;
 use function preg_match;
 use function stripos;
+use function substr;
 
 use const PHP_VERSION_ID;
 
@@ -142,6 +153,154 @@ final class Connection implements ConnectionInterface
             Driver::SQLite     => new SQLiteAdaptor(new Parser(), $this, $this->prefix),
             Driver::SqlServer  => new SQLServerAdaptor(new SQLServerParser(), $this, $this->prefix),
         };
+    }
+
+    /**
+     * @param Closure(QueryBuilder): QueryBuilder $condition
+     */
+    #[NoDiscard]
+    public function caseWhen(Closure $condition, Expression|float|int|string|null $result): SearchedCaseExpression
+    {
+        return (new SearchedCaseExpression($this, $this->grammar, []))->when($condition, $result);
+    }
+
+    public function dropTableIfExists(string $table): void
+    {
+        $name = $this->grammar->quoteIdentifier($this->prefix . $table);
+
+        if ($this->driver === Driver::Firebird) {
+            if ($this->hasTable(table: $table)) {
+                $this->exec('DROP TABLE ' . $name);
+            }
+
+            return;
+        }
+
+        $this->exec('DROP TABLE IF EXISTS ' . $name);
+    }
+
+    #[NoDiscard]
+    public function hasColumn(string $table, string $column): bool
+    {
+        return $this->adaptor()->hasColumn($table, $column);
+    }
+
+    #[NoDiscard]
+    public function hasTable(string $table): bool
+    {
+        return $this->adaptor()->hasTable($table);
+    }
+
+    /**
+     * @param Closure(): void $callback
+     */
+    public function identityInsert(string $table, Closure $callback): void
+    {
+        $this->grammar->identityInsert($this, $table, $callback);
+    }
+
+    #[NoDiscard]
+    public function introspect(): Schema
+    {
+        return $this->adaptor()->introspectSchema()->withoutPrefix($this->prefix);
+    }
+
+    public function migrate(Schema $target, MigrationMode $mode, bool $execute): Sql
+    {
+        (new Validator())->validateSchema($target);
+
+        $source = $this->adaptor()->introspectSchema();
+        $sql    = $this->adaptor()
+            ->migrate(source: $source, target: $target->withPrefix($this->prefix), mode: $mode);
+
+        if (!$execute) {
+            return $sql;
+        }
+
+        $statements = iterator_to_array($sql, false);
+
+        if ($statements === []) {
+            return $sql;
+        }
+
+        if ($this->driver === Driver::SQLite) {
+            if ($this->pdo->inTransaction()) {
+                throw new DatabaseException('Cannot execute a SQLite migration inside an existing transaction');
+            }
+
+            if ((int) $this->queryOne('PRAGMA foreign_keys') !== 1) {
+                throw new DatabaseException('SQLite migrations require foreign key enforcement to be enabled');
+            }
+
+            $this->exec('PRAGMA foreign_keys = OFF');
+        }
+
+        try {
+            $this->grammar->transactionDDL($this, function () use ($statements): void {
+                foreach ($statements as $statement) {
+                    $this->exec($statement);
+                }
+
+                if ($this->driver === Driver::SQLite && $this->queryAll('PRAGMA foreign_key_check') !== []) {
+                    throw new DatabaseException('SQLite migration would violate foreign key constraints');
+                }
+            });
+        } finally {
+            if ($this->driver === Driver::SQLite) {
+                $this->exec('PRAGMA foreign_keys = ON');
+
+                if ((int) $this->queryOne('PRAGMA foreign_keys') !== 1) {
+                    throw new DatabaseException('Failed to restore SQLite foreign key enforcement after migration');
+                }
+            }
+        }
+
+        return $sql;
+    }
+
+    #[NoDiscard]
+    public function now(): RawExpression
+    {
+        $timestamp = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $value     = $timestamp->format('Y-m-d H:i:s.u');
+
+        if ($this->driver === Driver::Firebird) {
+            $value = substr($value, 0, -2);
+        }
+
+        return new RawExpression('?', [$value]);
+    }
+
+    #[NoDiscard]
+    public function query(string|null $table = null): QueryBuilder
+    {
+        $query_builder = new QueryBuilder($this, $this->grammar);
+
+        if ($table === null) {
+            return $query_builder;
+        }
+
+        return $query_builder->from($table);
+    }
+
+    /**
+     * @param Closure(): void $callback
+     */
+    public function transactionDDL(Closure $callback): void
+    {
+        $this->grammar->transactionDDL($this, $callback);
+    }
+
+    #[NoDiscard]
+    public function wrapColumn(string $column): string
+    {
+        return $this->grammar->wrapColumn($column);
+    }
+
+    #[NoDiscard]
+    public function wrapTable(string $table): string
+    {
+        return $this->grammar->wrapTable($table);
     }
 
     /**

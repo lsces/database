@@ -70,7 +70,7 @@ If you have tables called `users` and `Users`, you will need to rename one of th
 
 ## How to use
 
-All operations are performed through the class `DB`.
+All API methods are accessed via static methods on class `DB`.
 
 SQLite connections must have foreign key enforcement enabled before they are
 attached. Set `PRAGMA foreign_keys = ON` on the PDO connection before calling
@@ -80,8 +80,22 @@ a `DatabaseException`.
 ```php
 use Fisharebest\Database\DB;
 
+// Create a PDO object however you wish
+// SQLite connections need to enable foreign keys.
 $pdo->exec('PRAGMA foreign_keys = ON');
-DB::attach($pdo, $table_prefix = '');
+
+// Attach it to the library.
+DB::attach(pdo: $pdo, prefix: $table_prefix = '');                // default connection
+DB::attach(pdo: $pdo, prefix: $table_prefix = '', name: 'other'); // named connection
+
+// API methods that need a connection can use the default one, or a named one.
+DB::query();                      // uses the default connection
+DB::connection('other')->query(); // uses a named connection
+
+// This only disconnects this library from the PDO object. It won't get closed
+// until you unset your $pdo object, or garbage collection removes it.
+DB::disconnect();
+DB::disconnect('other');
 ```
 
 Each `Connection`, except Firebird connections, keeps up to 100 idle prepared statements in memory. An active

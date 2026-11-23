@@ -10,8 +10,6 @@ declare(strict_types=1);
 namespace Fisharebest\Database;
 
 use Closure;
-use DateTimeImmutable;
-use DateTimeZone;
 use Fisharebest\Database\Exceptions\DatabaseException;
 use Fisharebest\Database\Query\AliasedExpression;
 use Fisharebest\Database\Query\ArithmeticExpression;
@@ -42,27 +40,23 @@ use Fisharebest\Database\Schema\TextType;
 use Fisharebest\Database\Schema\VarcharType;
 use NoDiscard;
 use PDO;
-use Pdo\Firebird;
-use Pdo\Mysql;
-use Pdo\Pgsql;
-use Pdo\Sqlite;
 use RuntimeException;
 use SortDirection;
 
 use function implode;
-use function iterator_to_array;
 use function sprintf;
-use function substr;
 
 /**
  * @api
  */
 class DB
 {
-    private static Connection|null $connection = null;
+    public const string DEFAULT_CONNECTION = '_default_';
 
-    // PHP 8.3 doesn't know about the subclasses, so we have to list them all explicitly
-    public static function attach(PDO $pdo, string $prefix = ''): void
+    /** @var array<string, Connection> */
+    private static array $connections = [];
+
+    public static function attach(PDO $pdo, string $prefix = '', string $name = self::DEFAULT_CONNECTION): void
     {
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
             $statement = $pdo->query('PRAGMA foreign_keys');
@@ -79,28 +73,18 @@ class DB
             }
         }
 
-        if (self::$connection !== null) {
-            self::disconnect();
-        }
-
-        self::$connection = new Connection($pdo, $prefix);
+        self::$connections[$name] = new Connection($pdo, $prefix);
     }
 
-    public static function disconnect(): void
+    public static function disconnect(string $name = self::DEFAULT_CONNECTION): void
     {
-        self::$connection = null;
+        unset(self::$connections[$name]);
     }
 
     #[NoDiscard]
     public static function query(string|null $table = null): QueryBuilder
     {
-        $query_builder = new QueryBuilder(self::connection(), self::connection()->grammar());
-
-        if ($table === null) {
-            return $query_builder;
-        }
-
-        return $query_builder->from($table);
+        return self::connection()->query(table: $table);
     }
 
     /**
@@ -124,14 +108,13 @@ class DB
      */
     public static function transactionDDL(Closure $callback): void
     {
-        $connection = self::connection();
-
-        $connection->grammar()->transactionDDL($connection, $callback);
+        self::connection()->transactionDDL(callback: $callback);
     }
 
-    public static function connection(): Connection
+    public static function connection(string $name = self::DEFAULT_CONNECTION): Connection
     {
-        return self::$connection ?? throw new RuntimeException('Not connected - call DB::connect() first');
+        return self::$connections[$name]
+            ?? throw new RuntimeException(sprintf('Connection "%s" is not attached - call DB::attach() first', $name));
     }
 
     /**
@@ -141,7 +124,7 @@ class DB
     #[NoDiscard]
     public static function wrapColumn(string $column): string
     {
-        return self::connection()->grammar()->wrapColumn($column);
+        return self::connection()->wrapColumn(column: $column);
     }
 
     /**
@@ -151,7 +134,7 @@ class DB
     #[NoDiscard]
     public static function wrapTable(string $table): string
     {
-        return self::connection()->grammar()->wrapTable($table);
+        return self::connection()->wrapTable(table: $table);
     }
 
     /**
@@ -211,14 +194,7 @@ class DB
     #[NoDiscard]
     public static function now(): RawExpression
     {
-        $timestamp = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-        $value     = $timestamp->format('Y-m-d H:i:s.u');
-
-        if (self::connection()->driver() === Driver::Firebird) {
-            $value = substr($value, 0, -2);
-        }
-
-        return self::value($value);
+        return self::connection()->now();
     }
 
     #[NoDiscard]
@@ -317,9 +293,7 @@ class DB
         Closure $condition,
         Expression|float|int|string|null $result,
     ): SearchedCaseExpression {
-        $connection = self::connection();
-
-        return (new SearchedCaseExpression($connection, $connection->grammar(), []))->when($condition, $result);
+        return self::connection()->caseWhen(condition: $condition, result: $result);
     }
 
     #[NoDiscard]
@@ -437,98 +411,29 @@ class DB
     #[NoDiscard]
     public static function introspect(): Schema
     {
-        $prefix = self::connection()->prefix();
-
-        return self::connection()->adaptor()->introspectSchema()->withoutPrefix($prefix);
+        return self::connection()->introspect();
     }
 
     #[NoDiscard]
     public static function hasTable(string $table): bool
     {
-        return self::connection()->adaptor()->hasTable($table);
+        return self::connection()->hasTable(table: $table);
     }
 
     public static function dropTableIfExists(string $table): void
     {
-        $connection = self::connection();
-        $name       = $connection->grammar()->quoteIdentifier($connection->prefix() . $table);
-
-        if ($connection->driver() === Driver::Firebird) {
-            if (self::hasTable(table: $table)) {
-                $connection->exec('DROP TABLE ' . $name);
-            }
-
-            return;
-        }
-
-        $connection->exec('DROP TABLE IF EXISTS ' . $name);
+        self::connection()->dropTableIfExists(table: $table);
     }
 
     #[NoDiscard]
     public static function hasColumn(string $table, string $column): bool
     {
-        return self::connection()->adaptor()->hasColumn($table, $column);
+        return self::connection()->hasColumn(table: $table, column: $column);
     }
 
     public static function migrate(Schema $target, MigrationMode $mode, bool $execute): Sql
     {
-        (new Validator())->validateSchema($target);
-
-        $connection = self::connection();
-        $prefix     = $connection->prefix();
-        $source     = $connection->adaptor()->introspectSchema();
-        $sql        = $connection->adaptor()
-            ->migrate(source: $source, target: $target->withPrefix($prefix), mode: $mode);
-
-        if (!$execute) {
-            return $sql;
-        }
-
-        $statements = iterator_to_array($sql, false);
-
-        if ($statements === []) {
-            return $sql;
-        }
-
-        if ($connection->driver() === Driver::SQLite) {
-            if ($connection->pdo()->inTransaction()) {
-                throw new DatabaseException('Cannot execute a SQLite migration inside an existing transaction');
-            }
-
-            if ((int) $connection->queryOne('PRAGMA foreign_keys') !== 1) {
-                throw new DatabaseException('SQLite migrations require foreign key enforcement to be enabled');
-            }
-
-            $connection->exec('PRAGMA foreign_keys = OFF');
-        }
-
-        try {
-            $connection->grammar()->transactionDDL($connection, static function () use (
-                $connection,
-                $statements,
-            ): void {
-                foreach ($statements as $statement) {
-                    $connection->exec($statement);
-                }
-
-                if (
-                    $connection->driver() === Driver::SQLite
-                    && $connection->queryAll('PRAGMA foreign_key_check') !== []
-                ) {
-                    throw new DatabaseException('SQLite migration would violate foreign key constraints');
-                }
-            });
-        } finally {
-            if ($connection->driver() === Driver::SQLite) {
-                $connection->exec('PRAGMA foreign_keys = ON');
-
-                if ((int) $connection->queryOne('PRAGMA foreign_keys') !== 1) {
-                    throw new DatabaseException('Failed to restore SQLite foreign key enforcement after migration');
-                }
-            }
-        }
-
-        return $sql;
+        return self::connection()->migrate(target: $target, mode: $mode, execute: $execute);
     }
 
     /**
@@ -539,9 +444,7 @@ class DB
      */
     public static function identityInsert(string $table, Closure $callback): void
     {
-        $connection = self::connection();
-
-        $connection->grammar()->identityInsert($connection, $table, $callback);
+        self::connection()->identityInsert(table: $table, callback: $callback);
     }
 
     #[NoDiscard]
