@@ -1,6 +1,8 @@
 # CHANGE LOG
 
 ## Unreleased
+
+## 0.9.1 (2026-11-24)
  - Fix: #3 - rename alterTable() to replaceTable() and withTable() to alterTable()
  - Fix: #4 - support multiple connections
 
