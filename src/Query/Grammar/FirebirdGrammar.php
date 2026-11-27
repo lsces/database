@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Fisharebest\Database\Query\Grammar;
 
 use Fisharebest\Database\Driver;
+use Fisharebest\Database\Query\AliasedExpression;
 use Fisharebest\Database\Query\ArithmeticOperator;
 use Fisharebest\Database\Query\CaseSensitivity;
 use Fisharebest\Database\Query\Clauses\ColumnOrderClause;
@@ -17,11 +18,17 @@ use Fisharebest\Database\Query\CompiledQuery;
 use Fisharebest\Database\Query\Expression;
 use Fisharebest\Database\Query\Ordinal;
 use Fisharebest\Database\Query\QueryBuilder;
+use Fisharebest\Database\Query\RawExpression;
+use Fisharebest\Database\Query\Value;
 use InvalidArgumentException;
 use LogicException;
 use NoDiscard;
 use Override;
 
+use function count;
+use function implode;
+use function preg_match;
+use function trim;
 use function sprintf;
 
 /**
@@ -29,6 +36,83 @@ use function sprintf;
  */
 final readonly class FirebirdGrammar extends AbstractSqlGrammar
 {
+    /**
+     * Firebird cannot infer the type of a bare parameter in the SELECT list ("SELECT ? AS x" fails with
+     * -804 Data type unknown), so give it one.
+     *
+     * @param list<string> $aliases
+     */
+    #[NoDiscard]
+    #[Override]
+    protected function compileSelectColumn(Expression $column, array $aliases): string
+    {
+        $value = $this->bareParameter($column);
+
+        if ($value !== null) {
+            return $this->compileCaseLiteral($value);
+        }
+
+        if ($column instanceof AliasedExpression && $column->expression instanceof Expression) {
+            $value = $this->bareParameter($column->expression);
+
+            if ($value !== null) {
+                return $this->compileCaseLiteral($value) . ' AS ' . $this->quoteIdentifier($column->alias);
+            }
+        }
+
+        return parent::compileSelectColumn($column, $aliases);
+    }
+
+    /**
+     * Firebird has no CONCAT() function.
+     *
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileConcatFunction(array $parts): string
+    {
+        return sprintf('(%s)', implode(' || ', $parts));
+    }
+
+    /**
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileGreatest(array $parts): string
+    {
+        return sprintf('MAXVALUE(%s)', implode(', ', $parts));
+    }
+
+    /**
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileLeast(array $parts): string
+    {
+        return sprintf('MINVALUE(%s)', implode(', ', $parts));
+    }
+
+    /**
+     * The value of an expression that is just a single bound parameter, e.g. DB::value(0), otherwise null.
+     */
+    private function bareParameter(Expression $expression): float|int|string|null
+    {
+        if ($expression instanceof Value) {
+            return $expression->value;
+        }
+
+        if ($expression instanceof RawExpression && $expression->sql === '?' && count($expression->bindings) === 1) {
+            $value = $expression->bindings[0];
+
+            return is_int($value) || is_float($value) || is_string($value) ? $value : null;
+        }
+
+        return null;
+    }
+
     #[NoDiscard]
     #[Override]
     public function compileCaseLiteral(float|int|string $value): string
@@ -172,12 +256,12 @@ final readonly class FirebirdGrammar extends AbstractSqlGrammar
     {
         return match ($case_sensitivity) {
             CaseSensitivity::Sensitive   => sprintf(
-                "%s SIMILAR TO CONCAT('%%', %s, '%%')",
+                "%s SIMILAR TO ('%%' || %s || '%%')",
                 $column,
                 $value,
             ),
             CaseSensitivity::Insensitive => sprintf(
-                "LOWER(%s) SIMILAR TO CONCAT('%%', LOWER(%s), '%%')",
+                "LOWER(%s) SIMILAR TO ('%%' || LOWER(%s) || '%%')",
                 $column,
                 $value,
             ),
@@ -245,8 +329,17 @@ final readonly class FirebirdGrammar extends AbstractSqlGrammar
      */
     private function orderIdentifier(Expression|string $value, array $aliases): string
     {
+        if ($value instanceof AliasedExpression) {
+            return $value->alias;
+        }
+
         if ($value instanceof Expression) {
             return $value->compile($this, $aliases);
+        }
+
+        // "table.column AS alias" - the alias is the name of the result column.
+        if (preg_match('/\sAS\s+(\S+)\s*$/i', $value, $match) === 1) {
+            return trim($match[1], '"`[]');
         }
 
         $parts = explode('.', $value);

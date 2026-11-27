@@ -106,11 +106,11 @@ class FirebirdGrammarTest extends AbstractTestCase
     public function testCompileRegex(): void
     {
         self::assertSame(
-            '"name" SIMILAR TO CONCAT(\'%\', ?, \'%\')',
+            '"name" SIMILAR TO (\'%\' || ? || \'%\')',
             $this->grammar->compileRegex('"name"', '?', CaseSensitivity::Sensitive),
         );
         self::assertSame(
-            'LOWER("name") SIMILAR TO CONCAT(\'%\', LOWER(?), \'%\')',
+            'LOWER("name") SIMILAR TO (\'%\' || LOWER(?) || \'%\')',
             $this->grammar->compileRegex('"name"', '?', CaseSensitivity::Insensitive),
         );
     }
@@ -839,5 +839,47 @@ class FirebirdGrammarTest extends AbstractTestCase
 
         self::assertSame('', $this->grammar->compileOffset($builder, $bindings));
         self::assertSame([], $bindings);
+    }
+
+    public function testBareParametersInTheSelectListAreTyped(): void
+    {
+        $builder = $this->createBuilder()
+            ->select('id', DB::alias(DB::value(0), 'depth'), DB::alias(DB::value('INDI'), 'type'), DB::value(1.5))
+            ->from('t');
+
+        self::assertSame(
+            'SELECT "id", CAST(? AS BIGINT) AS "depth", CAST(? AS VARCHAR(4) CHARACTER SET UTF8) AS "type", CAST(? AS DOUBLE PRECISION) FROM "t"',
+            $this->grammar->compileSelect($builder)->sql,
+        );
+    }
+
+    public function testUnionOrderByAliasedColumns(): void
+    {
+        $first  = $this->createBuilder()->select('i_id AS xref', DB::alias(DB::value('INDI'), 'type'))->from('a');
+        $second = $this->createBuilder()->select('f_id AS xref', DB::alias(DB::value('FAM'), 'type'))->from('b');
+
+        $compiled = $this->grammar->compileSelect(
+            $first->unionAll($second)->orderBy(DB::ascending('xref'), DB::ascending('type')),
+        );
+
+        self::assertSame(
+            'SELECT "i_id" AS "xref", CAST(? AS VARCHAR(4) CHARACTER SET UTF8) AS "type" FROM "a"'
+            . ' UNION ALL SELECT "f_id" AS "xref", CAST(? AS VARCHAR(3) CHARACTER SET UTF8) AS "type" FROM "b" ORDER BY 1 ASC, 2 ASC',
+            $compiled->sql,
+        );
+    }
+
+    public function testConcatUsesTheConcatenationOperator(): void
+    {
+        $expression = DB::concat(DB::column('a'), DB::value(' '), DB::column('b'));
+
+        self::assertSame('("a" || ? || "b")', $expression->compile($this->grammar));
+        self::assertSame([' '], $expression->getBindings());
+    }
+
+    public function testGreatestAndLeastUseMaxvalueAndMinvalue(): void
+    {
+        self::assertSame('MAXVALUE("a", "b")', DB::greatest(DB::column('a'), DB::column('b'))->compile($this->grammar));
+        self::assertSame('MINVALUE("a", ?)', DB::least(DB::column('a'), DB::value(2))->compile($this->grammar));
     }
 }

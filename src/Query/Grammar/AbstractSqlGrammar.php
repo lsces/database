@@ -627,7 +627,7 @@ abstract readonly class AbstractSqlGrammar implements GrammarInterface
         $parts = [];
         foreach ($columns as $column) {
             if ($column instanceof Expression) {
-                $parts[]  = $column->compile($this, $aliases);
+                $parts[]  = $this->compileSelectColumn($column, $aliases);
                 $bindings = array_merge($bindings, $column->getBindings());
             } else {
                 $parts[] = $this->wrapColumn($column, $aliases);
@@ -635,6 +635,18 @@ abstract readonly class AbstractSqlGrammar implements GrammarInterface
         }
 
         return implode(', ', $parts);
+    }
+
+    /**
+     * Compile one expression in the SELECT list.  Drivers that cannot infer the type of a bare bound parameter there
+     * (e.g. Firebird: "SELECT ? AS x") can override this.
+     *
+     * @param list<string> $aliases
+     */
+    #[NoDiscard]
+    protected function compileSelectColumn(Expression $column, array $aliases): string
+    {
+        return $column->compile($this, $aliases);
     }
 
     /**
@@ -1037,6 +1049,36 @@ abstract readonly class AbstractSqlGrammar implements GrammarInterface
     public function compileConcat(array $parts): string
     {
         return sprintf('(%s)', implode(' || ', $parts));
+    }
+
+    /**
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileConcatFunction(array $parts): string
+    {
+        return sprintf('CONCAT(%s)', implode(', ', $parts));
+    }
+
+    /**
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileGreatest(array $parts): string
+    {
+        return sprintf('GREATEST(%s)', implode(', ', $parts));
+    }
+
+    /**
+     * @param array<int,string> $parts
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileLeast(array $parts): string
+    {
+        return sprintf('LEAST(%s)', implode(', ', $parts));
     }
 
     protected function fromTable(QueryBuilder $query): string

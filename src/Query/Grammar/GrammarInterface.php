@@ -139,6 +139,26 @@ interface GrammarInterface
     #[NoDiscard]
     public function compileConcat(array $parts): string;
 
+    /**
+     * The CONCAT(a, b, ...) function (as used by DB::concat()), or its equivalent where the database has no such function.
+     *
+     * @param array<int, string> $parts
+     */
+    #[NoDiscard]
+    public function compileConcatFunction(array $parts): string;
+
+    /**
+     * @param array<int, string> $parts
+     */
+    #[NoDiscard]
+    public function compileGreatest(array $parts): string;
+
+    /**
+     * @param array<int, string> $parts
+     */
+    #[NoDiscard]
+    public function compileLeast(array $parts): string;
+
     #[NoDiscard]
     public function compileGroupConcat(string $column, string $separator = ','): string;
 

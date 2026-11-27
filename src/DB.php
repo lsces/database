@@ -16,7 +16,9 @@ use Fisharebest\Database\Query\ArithmeticExpression;
 use Fisharebest\Database\Query\ArithmeticOperator;
 use Fisharebest\Database\Query\Clauses\ColumnOrderClause;
 use Fisharebest\Database\Query\ColumnExpression;
+use Fisharebest\Database\Query\ConcatExpression;
 use Fisharebest\Database\Query\Expression;
+use Fisharebest\Database\Query\ExtremumExpression;
 use Fisharebest\Database\Query\FunctionExpression;
 use Fisharebest\Database\Query\GroupConcatExpression;
 use Fisharebest\Database\Query\LengthExpression;
@@ -254,19 +256,15 @@ class DB
     }
 
     #[NoDiscard]
-    public static function greatest(Expression ...$arguments): FunctionExpression
+    public static function greatest(Expression ...$arguments): ExtremumExpression
     {
-        $sql = sprintf('GREATEST(%s)', implode(', ', array_map(static fn (mixed $x): string => '%s', $arguments)));
-
-        return new FunctionExpression($sql, $arguments);
+        return new ExtremumExpression(true, $arguments);
     }
 
     #[NoDiscard]
-    public static function least(Expression ...$arguments): FunctionExpression
+    public static function least(Expression ...$arguments): ExtremumExpression
     {
-        $sql = sprintf('LEAST(%s)', implode(', ', array_map(static fn (mixed $x): string => '%s', $arguments)));
-
-        return new FunctionExpression($sql, $arguments);
+        return new ExtremumExpression(false, $arguments);
     }
 
     #[NoDiscard]
@@ -343,11 +341,9 @@ class DB
     }
 
     #[NoDiscard]
-    public static function concat(Expression ...$arguments): FunctionExpression
+    public static function concat(Expression ...$arguments): ConcatExpression
     {
-        $sql = sprintf('CONCAT(%s)', implode(', ', array_map(static fn (mixed $x): string => '%s', $arguments)));
-
-        return new FunctionExpression($sql, $arguments);
+        return new ConcatExpression($arguments);
     }
 
     #[NoDiscard]
