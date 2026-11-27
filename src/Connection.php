@@ -51,6 +51,7 @@ use Throwable;
 use function addcslashes;
 use function array_is_list;
 use function array_map;
+use function is_array;
 use function is_string;
 use function iterator_to_array;
 use function preg_match;
@@ -318,6 +319,18 @@ final class Connection implements ConnectionInterface
         $statement = $this->execute($sql, $bindings, $cache);
 
         try {
+            $lobs = $this->lobColumns($statement);
+
+            if ($lobs !== []) {
+                $result = [];
+
+                while (($row = $this->fetchObjectWithLobs($statement, $class, $lobs)) !== false) {
+                    $result[] = $row;
+                }
+
+                return $result;
+            }
+
             /** @var list<T> $result */
             $result = $statement->fetchAll(PDO::FETCH_CLASS, $class);
 
@@ -342,7 +355,7 @@ final class Connection implements ConnectionInterface
         $statement = $this->execute($sql, $bindings, $cache);
 
         try {
-            $result = $statement->fetchObject($class);
+            $result = $this->fetchObjectWithLobs($statement, $class, $this->lobColumns($statement));
 
             if ($result === false) {
                 return null;
@@ -378,7 +391,9 @@ final class Connection implements ConnectionInterface
         $statement = $this->execute($sql, $bindings, $cache);
 
         try {
-            while ($row = $statement->fetchObject($class)) {
+            $lobs = $this->lobColumns($statement);
+
+            while (($row = $this->fetchObjectWithLobs($statement, $class, $lobs)) !== false) {
                 yield $row;
             }
         } finally {
@@ -690,6 +705,65 @@ final class Connection implements ConnectionInterface
         } finally {
             $this->release($sql, $bind_values, $statement, $cache);
         }
+    }
+
+    /**
+     * pdo_firebird returns a zero-length BLOB as NULL, and a BLOB cannot be tested for emptiness in SQL.  So, on Firebird,
+     * a NULL in a BLOB column is read as an empty string.  (A BLOB column that must hold a real NULL cannot be distinguished.)
+     *
+     * @return array<int,array{string,bool}> [name, is BLOB] of every column, indexed by position - but only if there is a BLOB column, else empty.
+     */
+    private function lobColumns(PDOStatement $statement): array
+    {
+        if ($this->driver !== Driver::Firebird) {
+            return [];
+        }
+
+        $columns = [];
+        $any_lob = false;
+
+        for ($i = 0, $n = $statement->columnCount(); $i < $n; $i++) {
+            $meta = $statement->getColumnMeta($i);
+            $name = is_array($meta) && is_string($meta['name'] ?? null) ? $meta['name'] : (string) $i;
+
+            // pdo_firebird reports a BLOB as PARAM_STR, length 8 (the blob id), and a negative precision.
+            $is_lob      = is_array($meta) && (($meta['pdo_type'] ?? null) === PDO::PARAM_LOB || ($meta['precision'] ?? 0) < 0);
+            $columns[$i] = [$name, $is_lob];
+            $any_lob     = $any_lob || $is_lob;
+        }
+
+        return $any_lob ? $columns : [];
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T>   $class
+     * @param array<int,array{string,bool}> $columns See lobColumns().  Empty means there are no BLOB columns to fix.
+     *
+     * @return T|false
+     */
+    private function fetchObjectWithLobs(PDOStatement $statement, string $class, array $columns): object|false
+    {
+        if ($columns === []) {
+            return $statement->fetchObject($class);
+        }
+
+        $values = $statement->fetch(PDO::FETCH_NUM);
+
+        if ($values === false) {
+            return false;
+        }
+
+        $row = new $class();
+
+        foreach ($values as $index => $value) {
+            [$name, $is_lob] = $columns[$index];
+
+            $row->$name = $value === null && $is_lob ? '' : $value;
+        }
+
+        return $row;
     }
 
     /**
