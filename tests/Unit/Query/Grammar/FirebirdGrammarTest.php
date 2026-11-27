@@ -70,14 +70,36 @@ class FirebirdGrammarTest extends AbstractTestCase
 
     public function testCompileLike(): void
     {
+        // A bound ESCAPE parameter is cast, as Firebird would otherwise infer a BLOB type when the column is a BLOB.
         self::assertSame(
-            '"name" LIKE ? ESCAPE ?',
+            '"name" LIKE ? ESCAPE CAST(? AS CHAR(1))',
             $this->grammar->compileLike('"name"', '?', '?', CaseSensitivity::Sensitive),
         );
 
         self::assertSame(
-            'LOWER("name") LIKE LOWER(?) ESCAPE ?',
+            'LOWER("name") LIKE LOWER(?) ESCAPE CAST(? AS CHAR(1))',
             $this->grammar->compileLike('"name"', '?', '?', CaseSensitivity::Insensitive),
+        );
+    }
+
+    public function testCompileLikeWithLiteralEscape(): void
+    {
+        self::assertSame(
+            '"name" LIKE ? ESCAPE \'\\\'',
+            $this->grammar->compileLike('"name"', '?', "'\\'", CaseSensitivity::Sensitive),
+        );
+    }
+
+    public function testCompileNotLike(): void
+    {
+        self::assertSame(
+            '"name" NOT LIKE ? ESCAPE CAST(? AS CHAR(1))',
+            $this->grammar->compileNotLike('"name"', '?', '?', CaseSensitivity::Sensitive),
+        );
+
+        self::assertSame(
+            'LOWER("name") NOT LIKE LOWER(?) ESCAPE CAST(? AS CHAR(1))',
+            $this->grammar->compileNotLike('"name"', '?', '?', CaseSensitivity::Insensitive),
         );
     }
 

@@ -121,6 +121,48 @@ final readonly class FirebirdGrammar extends AbstractSqlGrammar
     }
 
     /**
+     * Firebird infers the data-type of a bound ESCAPE parameter from the left-hand operand.  When that is a BLOB,
+     * the escape character cannot be converted, and the query fails with "conversion error from string BLOB".
+     * Casting the parameter to a single character avoids this.
+     */
+    #[NoDiscard]
+    #[Override]
+    public function compileLike(
+        string $column,
+        string $value,
+        string $escape,
+        CaseSensitivity $case_sensitivity,
+    ): string {
+        return parent::compileLike(
+            column: $column,
+            value: $value,
+            escape: $this->castEscape($escape),
+            case_sensitivity: $case_sensitivity,
+        );
+    }
+
+    #[NoDiscard]
+    #[Override]
+    public function compileNotLike(
+        string $column,
+        string $value,
+        string $escape,
+        CaseSensitivity $case_sensitivity,
+    ): string {
+        return parent::compileNotLike(
+            column: $column,
+            value: $value,
+            escape: $this->castEscape($escape),
+            case_sensitivity: $case_sensitivity,
+        );
+    }
+
+    private function castEscape(string $escape): string
+    {
+        return $escape === '?' ? 'CAST(? AS CHAR(1))' : $escape;
+    }
+
+    /**
      * Firebird supports a limited subset of regular expressions.  This excludes ^ and $ anchors.
      * It also matches the entire string - so we add leading/trailing % characters to get a substring match.
      */
